@@ -1,0 +1,6 @@
+{
+  "name": "Purl & Cloud — Handcrafted Crochet Accessories",
+  "description": "Shop handmade pastel crochet laptop covers, wireless earphone cases, hair clips, tablet sleeves, and custom crochet orders with secure checkout.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

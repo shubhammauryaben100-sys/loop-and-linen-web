@@ -1,0 +1,274 @@
+{
+  "entities": {
+    "Order": {
+      "title": "Customer Order",
+      "description": "A completed crochet storefront order containing items, shipping details (PII), and payment summary (no raw card data stored).",
+      "type": "object",
+      "properties": {
+        "orderNumber": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 24,
+          "pattern": "^(LL|PC)-[A-Z0-9]{4,12}$",
+          "description": "Human-readable order confirmation number."
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the customer who placed the order."
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Full name for shipping delivery."
+        },
+        "customerEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 120,
+          "description": "Email address for order receipt."
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 24,
+          "pattern": "^[0-9+\\-()\\s]{7,24}$",
+          "description": "Contact phone number for courier delivery."
+        },
+        "address": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 180,
+          "description": "Street shipping address."
+        },
+        "city": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Destination city."
+        },
+        "postalCode": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 20,
+          "pattern": "^[A-Za-z0-9\\-\\s]{3,20}$",
+          "description": "Postal or ZIP code."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["card_demo", "cod"],
+          "description": "Payment option chosen at checkout."
+        },
+        "cardLast4": {
+          "type": "string",
+          "maxLength": 4,
+          "pattern": "^[0-9]{0,4}$",
+          "description": "Last 4 digits for display only; full card numbers and CVVs are never persisted."
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded list of up to 20 ordered items."
+        },
+        "subtotal": {
+          "type": "number",
+          "description": "Items subtotal in INR."
+        },
+        "shipping": {
+          "type": "number",
+          "description": "Shipping fee in INR."
+        },
+        "tax": {
+          "type": "number",
+          "description": "Estimated GST in INR."
+        },
+        "total": {
+          "type": "number",
+          "description": "Total charged amount in INR."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["confirmed", "crafting", "wrapped", "shipped", "delivered", "cancelled"],
+          "description": "Fulfillment lifecycle status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of order creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last status update."
+        }
+      },
+      "required": [
+        "orderNumber",
+        "userId",
+        "customerName",
+        "customerEmail",
+        "phone",
+        "address",
+        "city",
+        "postalCode",
+        "paymentMethod",
+        "cardLast4",
+        "items",
+        "subtotal",
+        "shipping",
+        "tax",
+        "total",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CustomOrder": {
+      "title": "Custom Crochet Request",
+      "description": "A bespoke crochet commission request specifying item type, device dimensions, yarn palette, and notes.",
+      "type": "object",
+      "properties": {
+        "requestCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 24,
+          "pattern": "^CR-[A-Z0-9]{4,12}$",
+          "description": "Human-readable custom request code."
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the requester."
+        },
+        "itemType": {
+          "type": "string",
+          "enum": ["Laptop Cover", "Earphone Case", "Hair Clip Set", "Tablet Sleeve", "Phone Pouch", "Gift Bundle"],
+          "description": "Type of handcrafted crochet accessory requested."
+        },
+        "deviceModel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Specific laptop, tablet, or earphone model/size."
+        },
+        "primaryColor": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "description": "Primary pastel yarn shade name."
+        },
+        "accentColor": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "description": "Accent or trim yarn shade name."
+        },
+        "stitchStyle": {
+          "type": "string",
+          "enum": ["Waffle Knit", "Puffy Daisy", "Scallop Shell", "Minimal Rib", "Waffle Stitch", "Scallop Rim", "Daisy Appliqué", "Striped Knit"],
+          "description": "Requested stitch pattern."
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 600,
+          "description": "Detailed custom design notes and charm requests."
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Requester full name."
+        },
+        "customerEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 120,
+          "description": "Email for studio quote and updates."
+        },
+        "targetDate": {
+          "type": "string",
+          "maxLength": 20,
+          "pattern": "^[0-9\\-]{0,20}$",
+          "description": "Preferred delivery date (YYYY-MM-DD or empty)."
+        },
+        "estimatedPrice": {
+          "type": "number",
+          "description": "Estimated starting price in INR."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["submitted", "quoted", "in_progress", "ready", "completed", "cancelled"],
+          "description": "Custom commission status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "requestCode",
+        "userId",
+        "itemType",
+        "deviceModel",
+        "primaryColor",
+        "accentColor",
+        "stitchStyle",
+        "notes",
+        "customerName",
+        "customerEmail",
+        "targetDate",
+        "estimatedPrice",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Admin": {
+      "title": "Store Admin",
+      "description": "Server-managed lookup record granting studio order management privileges.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 120,
+          "description": "Admin email address."
+        }
+      },
+      "required": ["email"]
+    }
+  },
+  "firestore": {
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Stores customer checkout orders scoped strictly to the owning userId or admin."
+    },
+    "/customOrders/{requestId}": {
+      "schema": { "$ref": "#/entities/CustomOrder" },
+      "description": "Stores custom crochet order requests scoped strictly to the owning userId or admin."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/Admin" },
+      "description": "Read-only admin registry used for RBAC verification."
+    },
+    "/users/{userId}/favorites/{productId}": {
+      "description": "Per-user saved favorite products scoped strictly to request.auth.uid == userId."
+    },
+    "/users/{userId}/bag/{lineId}": {
+      "description": "Per-user synced bag line items scoped strictly to request.auth.uid == userId."
+    }
+  }
+}

@@ -1,0 +1,272 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Shared Hardened Primitives ----
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'shubhammauryaben100@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // ---- Entity Blueprints ----
+    function isValidOrderFields(data) {
+      return data.orderNumber is string
+        && data.orderNumber.size() >= 4 && data.orderNumber.size() <= 24
+        && data.orderNumber.matches('^(LL|PC)-[A-Z0-9]{4,12}$')
+        && data.userId is string
+        && data.userId.size() >= 1 && data.userId.size() <= 128
+        && data.userId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.customerName is string
+        && data.customerName.size() >= 2 && data.customerName.size() <= 80
+        && data.customerEmail is string
+        && data.customerEmail.size() >= 5 && data.customerEmail.size() <= 120
+        && data.customerEmail.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$')
+        && data.phone is string
+        && data.phone.size() >= 7 && data.phone.size() <= 24
+        && data.phone.matches('^[0-9+\\-()\\s]{7,24}$')
+        && data.address is string
+        && data.address.size() >= 5 && data.address.size() <= 180
+        && data.city is string
+        && data.city.size() >= 2 && data.city.size() <= 80
+        && data.postalCode is string
+        && data.postalCode.size() >= 3 && data.postalCode.size() <= 20
+        && data.postalCode.matches('^[A-Za-z0-9\\-\\s]{3,20}$')
+        && data.paymentMethod in ['card_demo', 'cod']
+        && data.cardLast4 is string
+        && data.cardLast4.size() <= 4
+        && data.cardLast4.matches('^[0-9]{0,4}$')
+        && data.items is list
+        && data.items.size() > 0 && data.items.size() <= 20
+        && data.items[0] is map
+        && data.subtotal is number && data.subtotal >= 0 && data.subtotal <= 500000
+        && data.shipping is number && data.shipping >= 0 && data.shipping <= 5000
+        && data.tax is number && data.tax >= 0 && data.tax <= 100000
+        && data.total is number && data.total >= 0 && data.total <= 605000
+        && data.status in ['confirmed', 'crafting', 'wrapped', 'shipped', 'delivered', 'cancelled']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrderCreate(data) {
+      return data.keys().hasAll([
+        'orderNumber', 'userId', 'customerName', 'customerEmail', 'phone',
+        'address', 'city', 'postalCode', 'paymentMethod', 'cardLast4',
+        'items', 'subtotal', 'shipping', 'tax', 'total', 'status',
+        'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'orderNumber', 'userId', 'customerName', 'customerEmail', 'phone',
+        'address', 'city', 'postalCode', 'paymentMethod', 'cardLast4',
+        'items', 'subtotal', 'shipping', 'tax', 'total', 'status',
+        'createdAt', 'updatedAt'
+      ])
+      && isValidOrderFields(data)
+      && data.userId == request.auth.uid
+      && data.status == 'confirmed'
+      && data.createdAt == request.time
+      && data.updatedAt == request.time;
+    }
+
+    function isValidCustomOrderFields(data) {
+      return data.requestCode is string
+        && data.requestCode.size() >= 4 && data.requestCode.size() <= 24
+        && data.requestCode.matches('^CR-[A-Z0-9]{4,12}$')
+        && data.userId is string
+        && data.userId.size() >= 1 && data.userId.size() <= 128
+        && data.userId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.itemType in ['Laptop Cover', 'Earphone Case', 'Hair Clip Set', 'Tablet Sleeve', 'Phone Pouch', 'Gift Bundle']
+        && data.deviceModel is string
+        && data.deviceModel.size() >= 2 && data.deviceModel.size() <= 80
+        && data.primaryColor is string
+        && data.primaryColor.size() >= 2 && data.primaryColor.size() <= 40
+        && data.accentColor is string
+        && data.accentColor.size() >= 2 && data.accentColor.size() <= 40
+        && data.stitchStyle in ['Waffle Knit', 'Puffy Daisy', 'Scallop Shell', 'Minimal Rib', 'Waffle Stitch', 'Scallop Rim', 'Daisy Appliqué', 'Striped Knit']
+        && data.notes is string
+        && data.notes.size() >= 10 && data.notes.size() <= 600
+        && data.customerName is string
+        && data.customerName.size() >= 2 && data.customerName.size() <= 80
+        && data.customerEmail is string
+        && data.customerEmail.size() >= 5 && data.customerEmail.size() <= 120
+        && data.customerEmail.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$')
+        && data.targetDate is string
+        && data.targetDate.size() <= 20
+        && data.targetDate.matches('^[0-9\\-]{0,20}$')
+        && data.estimatedPrice is number
+        && data.estimatedPrice >= 0 && data.estimatedPrice <= 50000
+        && data.status in ['submitted', 'quoted', 'in_progress', 'ready', 'completed', 'cancelled']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCustomOrderCreate(data) {
+      return data.keys().hasAll([
+        'requestCode', 'userId', 'itemType', 'deviceModel', 'primaryColor',
+        'accentColor', 'stitchStyle', 'notes', 'customerName', 'customerEmail',
+        'targetDate', 'estimatedPrice', 'status', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'requestCode', 'userId', 'itemType', 'deviceModel', 'primaryColor',
+        'accentColor', 'stitchStyle', 'notes', 'customerName', 'customerEmail',
+        'targetDate', 'estimatedPrice', 'status', 'createdAt', 'updatedAt'
+      ])
+      && isValidCustomOrderFields(data)
+      && data.userId == request.auth.uid
+      && data.status == 'submitted'
+      && data.createdAt == request.time
+      && data.updatedAt == request.time;
+    }
+
+    function isValidFavorite(data, productId) {
+      return data.keys().hasAll(['productId', 'colorId', 'colorName', 'deviceLabel', 'updatedAt'])
+        && data.keys().hasOnly(['productId', 'colorId', 'colorName', 'deviceLabel', 'updatedAt'])
+        && data.productId is string && data.productId == productId
+        && data.colorId is string && data.colorId.size() >= 1 && data.colorId.size() <= 40
+        && data.colorName is string && data.colorName.size() >= 1 && data.colorName.size() <= 40
+        && data.deviceLabel is string && data.deviceLabel.size() <= 60
+        && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidBagLine(data) {
+      return data.keys().hasAll([
+          'key', 'productId', 'name', 'categoryLabel', 'price', 'image',
+          'size', 'colorName', 'colorHex', 'quantity', 'giftNote',
+          'isBundle', 'bundleDiscount', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'key', 'productId', 'name', 'categoryLabel', 'price', 'image',
+          'size', 'colorName', 'colorHex', 'quantity', 'giftNote',
+          'isBundle', 'bundleDiscount', 'updatedAt'
+        ])
+        && data.key is string && data.key.size() >= 1 && data.key.size() <= 120
+        && data.productId is string && data.productId.size() >= 1 && data.productId.size() <= 80
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.categoryLabel is string && data.categoryLabel.size() <= 40
+        && data.price is number && data.price >= 0 && data.price <= 500000
+        && data.image is string && data.image.size() <= 200
+        && data.size is string && data.size.size() <= 60
+        && data.colorName is string && data.colorName.size() <= 40
+        && data.colorHex is string && data.colorHex.size() <= 20
+        && data.quantity is number && data.quantity >= 1 && data.quantity <= 10
+        && data.giftNote is string && data.giftNote.size() <= 180
+        && data.isBundle is bool
+        && data.bundleDiscount is number && data.bundleDiscount >= 0 && data.bundleDiscount <= 100000
+        && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    // ---- Per-User Favorites & Synced Bag ----
+    match /users/{userId}/favorites/{productId} {
+      allow get, list: if isVerifiedUser() && isValidId(userId) && request.auth.uid == userId;
+      allow create, update: if isVerifiedUser() && isValidId(userId) && isValidId(productId)
+        && request.auth.uid == userId
+        && isValidFavorite(incoming(), productId);
+      allow delete: if isVerifiedUser() && isValidId(userId) && isValidId(productId)
+        && request.auth.uid == userId;
+    }
+
+    match /users/{userId}/bag/{lineId} {
+      allow get, list: if isVerifiedUser() && isValidId(userId) && request.auth.uid == userId;
+      allow create, update: if isVerifiedUser() && isValidId(userId) && isValidId(lineId)
+        && request.auth.uid == userId
+        && isValidBagLine(incoming());
+      allow delete: if isVerifiedUser() && isValidId(userId) && isValidId(lineId)
+        && request.auth.uid == userId;
+    }
+
+    // ---- Orders Collection (PII strictly owner or admin) ----
+    match /orders/{orderId} {
+      allow get: if isVerifiedUser() && isValidId(orderId) && (
+        existing().userId == request.auth.uid || isAdmin()
+      );
+      allow list: if isVerifiedUser() && (
+        existing().userId == request.auth.uid || isAdmin()
+      );
+      allow create: if isVerifiedUser() && isValidId(orderId) && isValidOrderCreate(incoming());
+      allow update: if isVerifiedUser() && isValidId(orderId) && isValidOrderFields(incoming()) && (
+        (
+          existing().userId == request.auth.uid
+          && existing().status == 'confirmed'
+          && incoming().status == 'cancelled'
+          && incoming().orderNumber == existing().orderNumber
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        ) || (
+          isAdmin()
+          && incoming().orderNumber == existing().orderNumber
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        )
+      );
+      allow delete: if false;
+    }
+
+    // ---- Custom Orders Collection (PII strictly owner or admin) ----
+    match /customOrders/{requestId} {
+      allow get: if isVerifiedUser() && isValidId(requestId) && (
+        existing().userId == request.auth.uid || isAdmin()
+      );
+      allow list: if isVerifiedUser() && (
+        existing().userId == request.auth.uid || isAdmin()
+      );
+      allow create: if isVerifiedUser() && isValidId(requestId) && isValidCustomOrderCreate(incoming());
+      allow update: if isVerifiedUser() && isValidId(requestId) && isValidCustomOrderFields(incoming()) && (
+        (
+          existing().userId == request.auth.uid
+          && existing().status == 'submitted'
+          && incoming().status == 'cancelled'
+          && incoming().requestCode == existing().requestCode
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        ) || (
+          isAdmin()
+          && incoming().requestCode == existing().requestCode
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'estimatedPrice', 'updatedAt'])
+        )
+      );
+      allow delete: if false;
+    }
+
+    // ---- Admins Lookup (read-only self-check; no client writes) ----
+    match /admins/{adminUid} {
+      allow get: if isVerifiedUser() && isValidId(adminUid) && request.auth.uid == adminUid;
+      allow list, create, update, delete: if false;
+    }
+  }
+}
